@@ -47,7 +47,7 @@ export default async (req) => {
   const { data: p } = await admin
     .schema("connectalive")
     .from("participantes")
-    .select("id, sala_id, user_id, rol, voz_activa")
+    .select("id, sala_id, user_id, rol, voz_activa, expulsado_en")
     .eq("id", participanteId)
     .single();
   if (!p || p.sala_id !== salaId) return json({ error: "ese participante no es de esta sala" }, 404);
@@ -62,6 +62,13 @@ export default async (req) => {
   // Ahora sí, mover en LiveKit.
   const httpUrl = LIVEKIT_URL.replace(/^wss?:\/\//, "https://");
   const svc = new RoomServiceClient(httpUrl, LK_KEY, LK_SECRET);
+
+  // Lo sacaron de la clase: fuera también del video.
+  if (p.expulsado_en) {
+    try { await svc.removeParticipant(salaId, participanteId); }
+    catch { /* ya no estaba conectado */ }
+    return json({ ok: true });
+  }
 
   try {
     await svc.updateParticipant(salaId, participanteId, /* metadata */ undefined, {

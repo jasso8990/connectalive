@@ -10,9 +10,13 @@
    Secretos que TIENE QUE tener el proyecto (Supabase → Project Settings →
    Edge Functions → Secrets):
      STRIPE_SECRET_KEY          sk_/rk_test_... o sk_/rk_live_...
-     Connect_Price_Basico       price_id del plan Básico $4.99         (slug 'clase')
-     Connect_Price_Premium      price_id del plan Premium $19.99       (slug 'grupo')
-     Connect_Price_Profecional  price_id del plan Institucional $49.99 (slug 'escuela')
+     CONNECT_PRICE_BASE         un price_id del producto Básico         (slug 'clase')
+     CONNECT_PRICE_PREMIUM      un price_id del producto Premium        (slug 'grupo')
+     CONNECT_PRICE_PROFECIONAL  un price_id del producto Institucional  (slug 'escuela')
+
+   CUÁNTO se cobra lo dice `connectalive.planes.precio_usd`, la misma tabla
+   que pinta la portada y el panel: así lo anunciado y lo cobrado no pueden
+   diferir. Del secreto sólo se toma a qué PRODUCTO de Stripe pertenece.
 
    Los slugs internos (clase/grupo/escuela) NO cambian: los nombres raros
    son sólo los que Juan usó al crear los productos en Stripe.
@@ -38,9 +42,9 @@ function responde(cuerpo: unknown, status = 200) {
 }
 
 const PRECIOS: Record<string, string | undefined> = {
-  clase:   Deno.env.get("Connect_Price_Basico"),
-  grupo:   Deno.env.get("Connect_Price_Premium"),
-  escuela: Deno.env.get("Connect_Price_Profecional"),
+  clase:   Deno.env.get("CONNECT_PRICE_BASE"),
+  grupo:   Deno.env.get("CONNECT_PRICE_PREMIUM"),
+  escuela: Deno.env.get("CONNECT_PRICE_PROFECIONAL"),
 };
 
 // Fallback si el request no trae origen legible.
@@ -102,11 +106,28 @@ Deno.serve(async (req) => {
       }, 409);
     }
 
+    const { data: pl } = await supa.from("planes").select("precio_usd").eq("slug", plan).single();
+    const centavos = Math.round(Number(pl?.precio_usd) * 100);
+    if (!(centavos > 0)) return responde({ error: "No se pudo leer el precio del plan" }, 500);
+    const rp = await fetch(`https://api.stripe.com/v1/prices/${price}`, {
+      headers: { Authorization: `Bearer ${STRIPE}` },
+    });
+    const base = await rp.json();
+    if (!rp.ok || !base?.product) return responde({ error: base?.error?.message || "Stripe no reconoce el plan" }, 400);
+
     const origen = origenSeguro(req);
 
     const body = new URLSearchParams();
     body.set("mode", "subscription");
-    body.set("line_items[0][price]", price);
+    if (base.unit_amount === centavos && base.currency === "usd") {
+      body.set("line_items[0][price]", price);
+    } else {
+      body.set("line_items[0][price_data][currency]", "usd");
+      body.set("line_items[0][price_data][product]", base.product as string);
+      body.set("line_items[0][price_data][unit_amount]", String(centavos));
+      body.set("line_items[0][price_data][recurring][interval]", "month");
+    }
+    body.set("subscription_data[metadata][plan]", plan);
     body.set("line_items[0][quantity]", "1");
     body.set("success_url", `${origen}/panel?stripe=ok`);
     body.set("cancel_url",  `${origen}/panel?stripe=cancel`);

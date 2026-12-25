@@ -42,7 +42,8 @@ export function crearPizarra({ sb, salaId, alError }) {
 
   canal.on("broadcast", { event: "trazo" }, ({ payload }) => lienzo.recibirTrazo(payload.t));
   canal.on("broadcast", { event: "trazos" }, ({ payload }) => lienzo.setTrazos(payload.lista));
-  canal.subscribe();
+  // Al conectarse (o reconectarse) se relee lo guardado: pudo perderse un trazo.
+  canal.subscribe((estado) => { if (estado === "SUBSCRIBED") recargar(); });
 
   async function recargar() {
     const { data } = await sb.from("sala_pizarras").select("trazos").eq("sala_id", salaId).maybeSingle();

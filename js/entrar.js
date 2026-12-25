@@ -37,7 +37,8 @@ $("#form-registro").addEventListener("submit", async (e) => {
   const msg = $("#mensaje-reg");
   btn.disabled = true;
   try {
-    await registrar($("#reg-email").value.trim(), $("#reg-password").value, $("#reg-nombre").value.trim());
+    await registrar($("#reg-email").value.trim(), $("#reg-password").value, $("#reg-nombre").value.trim(),
+      new URLSearchParams(location.search).has("volver") ? destino() : null);
     // Con confirmación de correo encendida no hay sesión todavía.
     if (await currentUser()) return location.replace(destino());
     mostrarMensaje(msg, "Cuenta creada. Te mandamos un correo: abre el enlace para confirmarla y luego entra aquí.", "ok");

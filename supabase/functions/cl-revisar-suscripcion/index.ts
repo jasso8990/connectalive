@@ -9,10 +9,11 @@
    No hay webhook: el frente dispara esta revisión al volver del Checkout
    con `?stripe=ok`. Menos partes móviles.
 
-   Precios detectados desde estos secrets (misma tabla que crear-checkout):
-     Connect_Price_Basico      → slug 'clase'   (Básico $4.99)
-     Connect_Price_Premium     → slug 'grupo'   (Premium $19.99)
-     Connect_Price_Profecional → slug 'escuela' (Institucional $49.99)
+   El plan se reconoce por el price; si es otro price del mismo PRODUCTO
+   (cambió la tarifa), por el producto. Secrets:
+     CONNECT_PRICE_BASE        → slug 'clase'   (Básico)
+     CONNECT_PRICE_PREMIUM     → slug 'grupo'   (Premium)
+     CONNECT_PRICE_PROFECIONAL → slug 'escuela' (Institucional)
 ============================================================ */
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -26,10 +27,24 @@ const responde = (c: unknown, s = 200) =>
 
 function planDePrice(price?: string): string | null {
   if (!price) return null;
-  if (price === Deno.env.get("Connect_Price_Basico"))     return "clase";
-  if (price === Deno.env.get("Connect_Price_Premium"))    return "grupo";
-  if (price === Deno.env.get("Connect_Price_Profecional")) return "escuela";
+  if (price === Deno.env.get("CONNECT_PRICE_BASE"))     return "clase";
+  if (price === Deno.env.get("CONNECT_PRICE_PREMIUM"))    return "grupo";
+  if (price === Deno.env.get("CONNECT_PRICE_PROFECIONAL")) return "escuela";
   return null;
+}
+
+// Otra tarifa del mismo plan: se compara el producto. Si varios planes
+// compartieran producto, decide lo que anotó cl-crear-checkout.
+async function planDeProducto(producto: string | undefined, anotado: string | undefined, STRIPE: string) {
+  if (!producto) return null;
+  const ids = ["CONNECT_PRICE_BASE", "CONNECT_PRICE_PREMIUM", "CONNECT_PRICE_PROFECIONAL"].map((n) => Deno.env.get(n));
+  const planes: string[] = [];
+  for (const id of ids) {
+    const r = await fetch(`https://api.stripe.com/v1/prices/${id}`, { headers: { Authorization: `Bearer ${STRIPE}` } });
+    if (r.ok && (await r.json())?.product === producto) planes.push(planDePrice(id)!);
+  }
+  if (planes.length === 1) return planes[0];
+  return anotado && planes.includes(anotado) ? anotado : null;
 }
 
 Deno.serve(async (req) => {
@@ -84,8 +99,8 @@ Deno.serve(async (req) => {
     const sub = candidatas[0] as any;
     if (!sub) return responde({ ok: true, cambio: false, mensaje: "Sin suscripción pagada" });
 
-    const price = sub?.items?.data?.[0]?.price?.id;
-    const plan  = planDePrice(price);
+    const price = sub?.items?.data?.[0]?.price;
+    const plan  = planDePrice(price?.id) ?? await planDeProducto(price?.product, sub?.metadata?.plan, STRIPE);
     if (!plan) return responde({ ok: true, cambio: false, mensaje: "Price desconocido" });
 
     // El fin del periodo pagado es la fecha hasta la que vale el plan.

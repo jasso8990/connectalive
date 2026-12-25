@@ -77,6 +77,25 @@
   status = 404
   force = true
 
+# Las notas internas y los archivos del repo tampoco.
+[[redirects]]
+  from = "/CLAUDE.md"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/README.md"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/package.json"
+  to = "/index.html"
+  status = 404
+  force = true
+
 # Ruta corta para unirse con código: /s/ABCD1234 → sala con código precargado
 [[redirects]]
   from = "/s/:codigo"

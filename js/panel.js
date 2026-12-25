@@ -12,7 +12,7 @@
 import { sb } from "./supabase.js";
 import { requireUser } from "./auth.js";
 import { resumenDelPlan, revisarStripe, fechaCorta } from "./plan.js";
-import { escapar, mostrarMensaje } from "./util.js";
+import { escapar, horasDeClase, mostrarMensaje } from "./util.js";
 
 const $ = (s) => document.querySelector(s);
 await requireUser();
@@ -151,7 +151,6 @@ async function pintarPlanes() {
     .select("slug,nombre,precio_usd,minutos_participante_mes,max_maestros,descripcion")
     .order("orden");
   $("#planes-lista").innerHTML = (planes || []).map((p) => {
-    const horas = Math.round(p.minutos_participante_mes / 20 / 60);
     const actual = t?.plan_slug === p.slug && t?.vigente;
     return `
       <article class="plan ${p.slug === "grupo" ? "plan-destacado" : ""}">
@@ -160,8 +159,8 @@ async function pintarPlanes() {
         <p class="pista">${escapar(p.descripcion || "")}</p>
         <ul>
           <li>${p.max_maestros === 1 ? "1 persona da clases" : `Hasta ${p.max_maestros} maestros`}</li>
-          <li>${p.minutos_participante_mes.toLocaleString("es-MX")} minutos-participante al mes (≈ ${horas} h de clase con 20 personas)</li>
-          <li>Alumnos y oyentes ilimitados que se unen gratis</li>
+          <li>${horasDeClase(p.minutos_participante_mes)} horas al mes de clase con 10 personas (${p.minutos_participante_mes.toLocaleString("es-MX")} minutos)</li>
+          <li>Tus alumnos y oyentes se unen gratis</li>
           <li>Pizarra, diapositivas y archivos dentro de la clase</li>
         </ul>
         <button class="btn ${actual ? "btn-secundario" : "btn-primario"}" type="button" data-plan="${p.slug}" ${actual ? "disabled" : ""}>

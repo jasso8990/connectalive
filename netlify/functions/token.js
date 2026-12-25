@@ -46,13 +46,14 @@ export default async (req) => {
   const { data: p, error: eP } = await admin
     .schema("connectalive")
     .from("participantes")
-    .select("id, sala_id, user_id, rol, voz_activa, nombre_mostrar")
+    .select("id, sala_id, user_id, rol, voz_activa, nombre_mostrar, expulsado_en")
     .eq("id", participanteId)
     .single();
   if (eP) return json({ error: `buscando participante: ${eP.message}`, code: eP.code }, 500);
   if (!p) return json({ error: `participante ${participanteId} no encontrado` }, 404);
   if (p.sala_id !== salaId) return json({ error: "sala equivocada" }, 400);
   if (p.user_id !== userId) return json({ error: "no eres ese participante" }, 403);
+  if (p.expulsado_en) return json({ error: "El dirigente te sacó de esta clase.", motivo: "expulsado" }, 402);
 
   // Clase terminada, plan vencido o minutos del mes agotados: no hay token.
   const { data: puede, error: eT } = await admin
@@ -66,7 +67,9 @@ export default async (req) => {
   const at = new AccessToken(LK_KEY, LK_SECRET, {
     identity: p.id,
     name: p.nombre_mostrar,
-    ttl: 60 * 60 * 6, // 6 horas: alcanza para una sesión larga
+    // Sólo cuenta para ENTRAR: a quien ya está dentro LiveKit se lo renueva.
+    // Corto para que a quien sacan no le sirva el que ya tenía.
+    ttl: 60 * 10,
   });
   at.addGrant({
     room: salaId,

@@ -97,10 +97,6 @@ async function abrir(codigo) {
   }
 }
 
-const inicial = codigoDeUrl();
-if (inicial) await abrir(inicial);
-else mostrar("paso-codigo-sala");
-
 $("#form-buscar").addEventListener("submit", (e) => {
   e.preventDefault();
   const c = extraerCodigo($("#entrada-sala").value);
@@ -122,3 +118,9 @@ $("#btn-alumno").addEventListener("click", async () => {
     mostrarMensaje($("#mensaje"), err.message);
   }
 });
+
+// Va al final: el enlace de alumnos oprime «entrar» solo, y para eso el botón
+// ya tiene que estar conectado.
+const inicial = codigoDeUrl();
+if (inicial) await abrir(inicial);
+else mostrar("paso-codigo-sala");

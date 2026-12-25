@@ -31,8 +31,10 @@ export async function entrar(email, password) {
   return data.user;
 }
 
-/** Crear cuenta con correo/contraseña y nombre para mostrar. */
-export async function registrar(email, password, nombre) {
+/** Crear cuenta con correo/contraseña y nombre para mostrar.
+ * `volver` es la ruta de la app a donde iba (la clase a la que lo invitaron):
+ * el enlace del correo lo regresa ahí. */
+export async function registrar(email, password, nombre, volver) {
   // `emailRedirectTo` es CRÍTICO: el proyecto Supabase es compartido entre
   // Cancha, Smartagent, Market y ConnectaLive. Sin este campo, el link de
   // confirmación usa el Site URL global del proyecto (LigaBC) y el usuario
@@ -43,7 +45,9 @@ export async function registrar(email, password, nombre) {
     password,
     options: {
       data: { nombre_mostrar: nombre },
-      emailRedirectTo: location.origin,
+      emailRedirectTo: volver
+        ? `${location.origin}/entrar?volver=${encodeURIComponent(volver)}`
+        : location.origin,
     },
   });
   if (error) throw error;

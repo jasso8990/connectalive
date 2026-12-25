@@ -180,7 +180,7 @@ body {
   min-height: 0;
 }
 @media (max-width: 900px) {
-  .sala-cuerpo { grid-template-columns: 1fr; }
+  .sala-cuerpo { grid-template-columns: minmax(0, 1fr); }
   .panel-lateral { max-height: 40dvh; }
 }
 
@@ -293,7 +293,11 @@ body {
 /* Pantalla compartida: nada de recorte. Ocupa toda la fila de la tarima y
    se muestra completa sobre fondo negro. */
 .video-media.video-screen { object-fit: contain; background: #000; }
-.tarima .video-box.es-screen { grid-column: 1 / -1; aspect-ratio: 16/9; min-height: 320px; }
+.tarima .video-box.es-screen { grid-column: 1 / -1; width: 100%; aspect-ratio: 16/9; max-height: calc(100dvh - 330px); }
+.video-box:fullscreen, .video-box.ampliada { aspect-ratio: auto; max-height: none !important; border-radius: 0; background: #000; }
+/* iPhone: no hay pantalla completa de verdad, se agranda encima de todo. */
+.ampliada { position: fixed !important; inset: 0; z-index: 40; width: 100% !important; height: 100% !important; }
+.pizarra.ampliada, .diapositivas.ampliada { padding: 12px; background: #0f172a; border-radius: 0; }
 .video-label { position: absolute; left: 8px; bottom: 8px; z-index: 2;
   background: rgba(15,23,42,0.7); color: #fff; padding: 2px 8px;
   border-radius: 999px; font-size: 12px;
@@ -686,3 +690,51 @@ body[data-vista="contenido"] .diapo-lienzo { height: clamp(220px, calc(100dvh - 
   padding: 12px 22px; font-size: 16px; box-shadow: var(--sombra);
   animation: pulso 1.6s ease-in-out infinite;
 }
+
+/* --- Clase: micrófono apagado, gente que se fue y celular (2026-12-25) --- */
+.video-box.sin-mic .video-label::before {
+  content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 5px; vertical-align: -1px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fca5a5' stroke-width='2.5' stroke-linecap='round'%3E%3Crect x='9' y='2' width='6' height='12' rx='3'/%3E%3Cpath d='M5 10a7 7 0 0 0 14 0M12 19v3M3 3l18 18'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.lista-gente li.sin-conexion { opacity: .6; }
+/* El micrófono y la cámara siempre a la mano, aunque se baje la página. */
+.controles { position: sticky; bottom: 0; z-index: 20; background: rgba(255,255,255,0.94);
+  padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+
+@media (max-width: 700px) {
+  .sala-top-derecha { flex-wrap: wrap; }
+  /* Con el selector de vista ya no cabe todo en un renglón: se va el papel. */
+  .sala-top-derecha:has(#vista-selector:not(.oculto)) #mi-rol { display: none; }
+  .controles { gap: 4px; padding-left: 6px; padding-right: 6px; }
+  .btn-icono { width: clamp(38px, 11vw, 46px); height: clamp(38px, 11vw, 46px); flex: 0 0 auto; }
+  /* 16px: con menos, el iPhone acerca la página al tocar el campo. */
+  .chat-form input { font-size: 16px !important; }
+  .tarima { min-height: 200px; }
+  /* La pizarra es 16:9: en vertical sobraba media pantalla vacía. */
+  body[data-vista="ambos"] .pizarra-lienzo,
+  body[data-vista="contenido"] .pizarra-lienzo { height: auto; aspect-ratio: 16/9; }
+  body[data-vista="ambos"] .diapo-lienzo { height: clamp(220px, 46dvh, 2000px); }
+}
+
+/* --- Chat de la clase --- */
+.panel-tabs .tab { padding: 10px 4px; }
+.tab-contenido[data-tab="chat"].activo { display: flex; flex-direction: column; gap: 10px; min-height: 260px; overflow: hidden; }
+#chat-solo { margin: 0; font-size: 13px; }
+.chat-lista { list-style: none; margin: 0; padding: 0; flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.chat-lista li { max-width: 88%; align-self: flex-start; }
+.chat-lista li.mio { align-self: flex-end; }
+.chat-lista li.vacio { align-self: center; color: var(--texto-suave); }
+.chat-quien { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--texto-suave); margin-bottom: 3px; }
+.chat-lista li.mio .chat-quien { justify-content: flex-end; }
+.chat-quien time { font-weight: 400; }
+.chat-globo { padding: 8px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--linea); overflow-wrap: anywhere; }
+.chat-lista li.mio .chat-globo { background: #dbeafe; border-color: #bfdbfe; }
+.chat-globo.borrado { font-style: italic; color: var(--texto-suave); background: transparent; }
+.chat-quitar { border: 0; background: transparent; color: var(--texto-suave); font-size: 18px; line-height: 1; padding: 4px 8px; cursor: pointer; }
+.chat-quitar:hover { color: var(--peligro); }
+.chat-form { display: flex; gap: 8px; }
+.chat-form input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--linea); border-radius: var(--radio-chico); font: inherit; background: #fff; color: var(--texto); }
+.chat-form input:disabled { background: #f1f5f9; }
+#btn-chat { position: relative; }
+#btn-chat .badge { position: absolute; top: -4px; right: -4px; margin: 0; }
+.btn-mini.btn-sacar { color: var(--peligro); }

@@ -3,6 +3,7 @@
 
 import { currentUser } from "./auth.js";
 import { sb } from "./supabase.js";
+import { horasDeClase } from "./util.js";
 
 const $ = (s) => document.querySelector(s);
 const raiz = document.documentElement;
@@ -30,7 +31,6 @@ $("#form-codigo").addEventListener("submit", (e) => {
 });
 
 // --- Precios: el HTML trae los de hoy; si la base dice otra cosa, manda la base ---
-const miles = new Intl.NumberFormat("es-MX");
 sb.from("planes").select("slug,nombre,precio_usd,descripcion,minutos_participante_mes").then(({ data }) => {
   for (const p of data || []) {
     const caja = document.querySelector(`[data-plan="${p.slug}"]`);
@@ -38,7 +38,7 @@ sb.from("planes").select("slug,nombre,precio_usd,descripcion,minutos_participant
     if (p.nombre) caja.querySelector("[data-nombre]").textContent = p.nombre;
     if (p.precio_usd != null) caja.querySelector("[data-precio]").textContent = `$${Number(p.precio_usd).toFixed(2)}`;
     if (p.descripcion) caja.querySelector("[data-desc]").textContent = p.descripcion;
-    if (p.minutos_participante_mes) caja.querySelector("[data-minutos]").textContent = `${miles.format(p.minutos_participante_mes)} minutos-participante al mes`;
+    if (p.minutos_participante_mes) caja.querySelector("[data-minutos]").textContent = `${horasDeClase(p.minutos_participante_mes)} horas al mes de clase con 10 personas`;
   }
 });
 

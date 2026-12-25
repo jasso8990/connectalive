@@ -79,11 +79,14 @@ export async function conectarSala({ salaId, participanteId, dirigente = false, 
       ...(ap.audioinput ? { deviceId: ap.audioinput } : {}),
     },
     publishDefaults: {
+      // Tope de datos: LiveKit cobra lo que baja cada persona, y eso cuesta más
+      // que los minutos. De fábrica serían 1.7 Mbps la cámara y 2.5 la pantalla.
+      videoEncoding: { maxBitrate: dirigente ? 1_000_000 : 600_000, maxFramerate: 24 },
       // Voz: corta los silencios y manda redundancia para aguantar pérdidas.
       dtx: true,
       red: true,
       // Pantalla compartida a 1080p; las diapositivas y el texto mandan.
-      screenShareEncoding: LK.ScreenSharePresets.h1080fps15.encoding,
+      screenShareEncoding: { maxBitrate: 1_500_000, maxFramerate: 15 },
     },
   });
   alConfigurar?.(room);
@@ -102,7 +105,10 @@ export async function conectarSala({ salaId, participanteId, dirigente = false, 
 /** Opciones para compartir pantalla: nítido para texto y diapositivas. */
 export const OPCIONES_PANTALLA = {
   contentHint: "detail",
-  audio: false,
+  // Con el sonido de la pestaña (para pasar un video). El de toda la
+  // computadora no: regresaría la voz de los alumnos como eco.
+  audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+  systemAudio: "exclude",
   selfBrowserSurface: "exclude",   // que no se comparta la misma pestaña de la clase
   surfaceSwitching: "include",
 };

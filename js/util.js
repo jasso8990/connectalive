@@ -34,6 +34,8 @@ export function pantallaCompleta(el) {
   if (document.fullscreenElement) return document.exitFullscreen();
   const pedir = el.requestFullscreen || el.webkitRequestFullscreen;
   if (pedir) return pedir.call(el);
+  // iPhone no deja poner un elemento en pantalla completa: se agranda encima.
+  if (el !== document.documentElement) el.classList.toggle("ampliada");
 }
 
 // Que la pantalla no se apague mientras se proyecta o se controla (en la PC
@@ -51,3 +53,7 @@ export function mantenerDespierta() {
   // Algunos navegadores sólo lo dan tras tocar la pantalla.
   document.addEventListener("pointerdown", pedir, { passive: true });
 }
+
+// Los planes se miden en minutos por persona conectada; al cliente se le dice
+// en horas de una clase de 10 (contando a quien la da). Siempre hacia abajo.
+export const horasDeClase = (minutos) => Math.floor(minutos / 600);

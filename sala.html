@@ -117,6 +117,7 @@
         <button class="tab" data-tab="solicitudes" role="tab">
           Peticiones <span id="badge-sol" class="badge oculto">0</span>
         </button>
+        <button class="tab" data-tab="chat" role="tab">Chat <span id="badge-chat" class="badge oculto">0</span></button>
         <button class="tab" data-tab="archivos" role="tab">Archivos</button>
       </nav>
 
@@ -126,6 +127,7 @@
           <ul id="lista-dirigente" class="lista-gente"></ul>
         </div>
         <div class="grupo">
+          <button type="button" id="btn-silenciar-todos" class="btn-mini oculto" style="float:right">Silenciar a todos</button>
           <h3>Alumnos <span id="conteo-alumnos" class="contador">(0)</span></h3>
           <ul id="lista-alumnos" class="lista-gente"></ul>
         </div>
@@ -133,11 +135,24 @@
           <h3>Oyentes <span id="conteo-oyentes" class="contador">(0)</span></h3>
           <ul id="lista-oyentes" class="lista-gente"></ul>
         </div>
+        <div class="grupo oculto" id="grupo-sacados">
+          <h3>Fuera de la clase</h3>
+          <ul id="lista-sacados" class="lista-gente"></ul>
+        </div>
       </div>
 
       <div class="tab-contenido" data-tab="solicitudes">
         <p id="sol-vacio" class="pista">Nadie ha levantado la mano.</p>
         <ul id="lista-solicitudes" class="lista-solicitudes"></ul>
+      </div>
+
+      <div class="tab-contenido" data-tab="chat">
+        <label class="check oculto" id="chat-solo"><input type="checkbox"> <span>Sólo yo puedo escribir</span></label>
+        <ul id="chat-lista" class="chat-lista" aria-live="polite"></ul>
+        <form id="form-chat" class="chat-form">
+          <input id="chat-texto" type="text" maxlength="1000" autocomplete="off" placeholder="Escribe un mensaje" aria-label="Mensaje">
+          <button id="chat-enviar" class="btn btn-primario btn-chico" type="submit">Enviar</button>
+        </form>
       </div>
 
       <div class="tab-contenido" data-tab="archivos">
@@ -161,6 +176,9 @@
     <button id="btn-cam" class="btn-icono" title="Cámara" data-estado="off" aria-label="Cámara">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
     </button>
+    <button id="btn-voltear" class="btn-icono oculto" title="Cambiar de cámara" aria-label="Cambiar entre cámara de enfrente y de atrás">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+    </button>
     <button id="btn-pantalla" class="btn-icono" title="Compartir pantalla" aria-label="Compartir pantalla">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13V3"/><path d="m8 7 4-4 4 4"/><rect x="2" y="13" width="20" height="8" rx="2"/></svg>
     </button>
@@ -172,6 +190,10 @@
     </button>
     <button id="btn-mano" class="btn-icono destacado" title="Levantar la mano" aria-label="Levantar la mano">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+    </button>
+    <button id="btn-chat" class="btn-icono" title="Chat" aria-label="Chat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3.2A8 8 0 1 1 21 12Z"/></svg>
+      <span id="badge-chat-btn" class="badge oculto">0</span>
     </button>
     <button id="btn-aparatos" class="btn-icono" title="Micrófono, cámara y bocina" aria-label="Elegir micrófono, cámara y bocina">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
@@ -228,6 +250,18 @@
       <p class="pista pista-chica">También lo encuentras en Inicio → Tus clases abiertas → «Como control». No entres a la clase normal desde la tableta: con la misma cuenta, la PC se desconecta del video.</p>
       <menu class="acciones"><button type="button" id="tab-cerrar">Listo</button></menu>
     </div>
+  </dialog>
+
+  <!-- Sacar a alguien (sólo dirigente) -->
+  <dialog id="dlg-sacar">
+    <form method="dialog" class="stack">
+      <h3 style="color:var(--peligro)">¿Estás seguro de sacar a <span id="sacar-nombre"></span>?</h3>
+      <p class="pista">Sale en este momento y su enlace ya no le sirve para volver a esta clase. Si te equivocas, en «Gente» puedes dejarlo volver.</p>
+      <menu class="acciones">
+        <button value="cancel">Cancelar</button>
+        <button value="sacar" class="btn-peligro">Sí, sacar</button>
+      </menu>
+    </form>
   </dialog>
 
   <!-- Salir -->

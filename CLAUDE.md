@@ -75,13 +75,17 @@ o empresa que las dio de alta como maestro.
 
 ### Planes (regla ×2 sobre el costo real)
 
-Costo real de LiveKit Ship = $50/150 000 min = **$0.000333/min-participante**.
+Costo real de LiveKit Ship (desde 2026-12-25, con datos): **~$1.50 por 1 000 min** = $0.50 de minutos + ~7.5 GB
+a $0.12 (1 Mbps por persona; ESTIMADO, falta medirlo con una clase real). Antes sólo se contaba el minuto
+($0.33) y a tope se perdía dinero. `livekit.js` topa la cámara (1 Mbps dirigente, 0.6 los demás) y la pantalla
+(1.5) para sostener ese número. Los $50 de Ship se recuperan con ~6 Básicos o 2 Premium.
+Al cliente se le dice en **horas de clase con 10 personas** (`horasDeClase`, minutos/600).
 
 | Slug | Nombre al cliente | Precio | Maestros (con el titular) | Min-participante/mes | Costo real Juan |
 |---|---|---|---|---|---|
-| `clase` | **Básico** | $4.99 | 1 | 7 500 | ~$2.50 |
-| `grupo` | **Premium** | $19.99 | 5 | 30 000 | ~$10 |
-| `escuela` | **Institucional** (escuelas y empresas) | $49.99 | 30 | 75 000 | ~$25 |
+| `clase` | **Básico** | $9.99 | 1 | 3 000 | ~$4.50 |
+| `grupo` | **Premium** | $29.99 | 5 | 10 000 | ~$15 |
+| `escuela` | **Institucional** (escuelas y empresas) | $79.99 | 30 | 26 000 | ~$39 |
 
 - Viven en `connectalive.planes` (`max_maestros`, `descripcion`; lectura
   pública). **Los slugs no cambian** (los usan las Edge Functions de Stripe);
@@ -173,9 +177,15 @@ separan por esquema — antes de desplegar cualquier función aquí,
 Edge Functions → Secrets:
 
 - `STRIPE_SECRET_KEY`
-- `Connect_Price_Basico` → slug interno `clase` ($4.99)
-- `Connect_Price_Premium` → slug interno `grupo` ($19.99)
-- `Connect_Price_Profecional` → slug interno `escuela` ($49.99)
+- `CONNECT_PRICE_BASE` → slug interno `clase`
+- `CONNECT_PRICE_PREMIUM` → slug interno `grupo`
+- `CONNECT_PRICE_PROFECIONAL` → slug interno `escuela`
+
+**Cuánto se cobra sale de `connectalive.planes.precio_usd`**, no del price de Stripe: si el price guardado no
+coincide en monto y moneda (USD), `cl-crear-checkout` manda `price_data` con el mismo producto.
+`cl-revisar-suscripcion` reconoce el plan por price y, si no, por producto. Hasta el 2026-12-25 el código buscaba
+`Connect_Price_*` y los secretos se llaman en mayúsculas: contratar daba «Plan no configurado» siempre.
+**Falta en Stripe**: prices nuevos en USD y ponerlos en el portal `CL_PORTAL_CONFIG` (hoy ofrece los viejos).
 
 Ojo: los nombres de secrets NO son los slugs — son los nombres literales
 que Juan usó al crear los productos en Stripe (con la 'c' de "Profecional"
@@ -461,6 +471,25 @@ LiveKit refleja el permiso técnico en caliente vía `permiso.js`.
   `.local/qa-user.md` (fuera de git). Creadas por SQL; no tienen perfil de
   Smartagent.
 
+## Correr SQL y migraciones en Supabase
+
+Proyecto: `bckgumchkzlvbgcxjpwi` (TERRENOS-DEL-VALLE).
+
+Si el conector MCP de Supabase contesta `You do not have permission to perform
+this action`, la cuenta SÍ tiene acceso: la CLI de esta PC tiene sesión. Usar:
+
+```
+npx -y supabase@2.121.0 db query --linked --project-ref bckgumchkzlvbgcxjpwi -f supabase/migrations/<archivo>.sql
+npx -y supabase@2.121.0 db query --linked --project-ref bckgumchkzlvbgcxjpwi "select ..."
+```
+
+- `--project-ref` sin `--linked` falla (`DbQueryMutuallyExclusiveFlagsError`).
+- Entra como `postgres` por la Management API (corre DDL, no pide contraseña).
+- Si desde Bash truena con `"C:\Program" no se reconoce`, correrlo en PowerShell
+  (con la versión fija `supabase@2.121.0` desde Bash sí funcionó el 2026-10-18).
+- No contestar "no tengo acceso a Supabase" sin haber probado la CLI.
+- Sigue valiendo: nada de migraciones sin que Juan diga «súbelo».
+
 ## Legal y portal de Stripe (2026-11-02)
 
 - **`/privacidad` y `/terminos`** (`privacidad.html`, `terminos.html`, rutas en `netlify.toml`), enlazados en el pie
@@ -473,3 +502,32 @@ LiveKit refleja el permiso técnico en caliente vía `permiso.js`.
 - **Plan o precio nuevo** → agregarlo también a `features.subscription_update.products` de ese portal, o el
   cliente no lo ve al cambiar de plan.
 - La cuenta de Stripe es una para todas las apps: nunca escoger un portal con `configurations.list()`.
+
+## Revisión del video (2026-12-25) — SUBIDO
+
+- **Pantalla compartida en su propio cuadro** (`<id>:pantalla` en `cajas`). Iba en el mismo que la cámara, debajo y
+  cortada: con la cámara prendida nadie la veía. Pasa al frente al empezar (`pantallaAlFrente`); gana lo último que
+  se abrió entre pantalla, pizarra y PDF.
+- **Fin de pantalla**: LiveKit tarda de 6 a 30 s en avisarlo. Se manda `finPantalla` por el canal de datos
+  (`topic: "cl-control"`). Por ahí van también «Silenciar» y «Quitar su pantalla» (sólo se obedece al dirigente).
+- **Relectura** (`resincronizar`): al conectarse el canal, al volver a la pestaña o a la red y cada 15 s (dirigente)
+  o 45 s (los demás). Antes se perdía lo que pasaba entre la carga y la suscripción.
+- **Gente** compara contra LiveKit: quien cerró la pestaña sale «sin conexión» y no cuenta.
+- Si la red falla al entrar, `reconectar()` insiste solo. El enlace de alumnos (`?a=`) entra directo: `abrir()` va al
+  final de `unirse.js`, ya con los botones conectados. El correo de confirmación regresa a la clase (`?volver=`).
+- **Probar con la PC saturada engaña**: con la CPU al 100 % se congelan los WebSockets de Chrome y parece falla de la
+  app. Un Chrome por persona y con prioridad alta.
+- **Costo por revisar**: la regla ×2 sólo cuenta minutos. LiveKit cobra además la descarga (Ship: 250 GB y luego
+  $0.12/GB). El plan Build es tope duro: 5 000 min, 50 GB y 100 personas a la vez entre TODOS los clientes.
+
+### Chat y sacar a alguien (2026-12-25) — SUBIDO
+
+- **Orden para subir: PRIMERO `20261225_chat_y_sacar.sql`, luego el push.** El código nuevo lee `expulsado_en`,
+  `chat_abierto` y la tabla `mensajes`; sin la migración la clase no abre. La migración sola no rompe lo publicado.
+- **Chat**: `mensajes`, sólo se escribe con `chat_enviar` / `chat_borrar`. Escriben todos, también oyentes; el dirigente
+  puede dejarlo en «Sólo yo puedo escribir» (`salas.chat_abierto`). Quitar un mensaje lo vacía (`borrado`), no borra el
+  renglón: Realtime no filtra los DELETE por sala. Al terminar la clase se borra.
+- **Sacar**: `sacar_de_sala(participante, p_volver)` marca `expulsado_en`. `es_participante_de`, `mi_participante_en` y
+  `mi_rol_en` ya no lo cuentan, así que pierde todo de golpe; `unirse_a_sala` y `token.js` lo rechazan y `permiso.js` lo
+  desconecta de LiveKit. El token de LiveKit dura 10 min (sólo cuenta para entrar). «Dejar volver» lo deshace.
+- **Falta probar ya subido**: chat por Realtime y que LiveKit desconecte de verdad al expulsado.
