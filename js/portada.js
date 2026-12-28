@@ -42,6 +42,33 @@ sb.from("planes").select("slug,nombre,precio_usd,descripcion,minutos_participant
   }
 });
 
+// --- Video «De la mano al pizarrón» (se arma en repos/connectalive-reel) ---
+// Arranca solo y en silencio al quedar a la vista; con «Activar sonido»
+// empieza desde el principio. Si la persona pidió menos movimiento o ahorro
+// de datos no arranca: salen los controles del navegador.
+const video = $("#video-portada"), sonido = $("#video-sonido");
+if ("IntersectionObserver" in window) {
+  const quieto = navigator.connection?.saveData || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const vista = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) video.pause();
+    else if (quieto) video.controls = true;
+    else video.play().catch(() => { video.controls = true; });
+  }, { threshold: 0.4 });
+  vista.observe(video);
+  sonido.addEventListener("click", () => {
+    vista.disconnect();
+    sonido.remove();
+    video.muted = false;
+    video.loop = false;
+    video.controls = true;
+    video.currentTime = 0;
+    video.play().catch(() => {});
+  });
+} else {
+  video.controls = true;
+  sonido.remove();
+}
+
 // --- Entrada suave al bajar ---
 // La clase que esconde la pone este JS (si falla, todo se ve) y a los 2 s se
 // destapa todo pase lo que pase.

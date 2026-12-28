@@ -167,6 +167,14 @@ html.comprobando body { visibility: hidden; }
 /* ---------- Secciones ---------- */
 .seccion { padding: clamp(56px, 8vw, 96px) 0 0; }
 .cabeza { max-width: 680px; margin-bottom: 30px; }
+
+/* Video de la portada */
+.video-portada { margin: 0; }
+.video-portada .marco { position: relative; overflow: hidden; border-radius: var(--r-xl); box-shadow: var(--sombra-3); background: #e8d5c4; }
+.video-portada video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.video-portada .btn { position: absolute; right: 16px; bottom: 16px; }
+.video-portada figcaption { margin-top: 12px; text-align: center; font-size: 13px; color: var(--tinta-suave); }
+
 .cabeza.centro { margin-inline: auto; text-align: center; }
 .cabeza h2 { font-size: clamp(28px, 3.6vw, 42px); line-height: 1.05; }
 .cabeza p { margin-top: 12px; font-size: 17px; color: var(--tinta-suave); }

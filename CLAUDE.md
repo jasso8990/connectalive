@@ -531,3 +531,9 @@ npx -y supabase@2.121.0 db query --linked --project-ref bckgumchkzlvbgcxjpwi "se
   `mi_rol_en` ya no lo cuentan, así que pierde todo de golpe; `unirse_a_sala` y `token.js` lo rechazan y `permiso.js` lo
   desconecta de LiveKit. El token de LiveKit dura 10 min (sólo cuenta para entrar). «Dejar volver» lo deshace.
 - **Falta probar ya subido**: chat por Realtime y que LiveKit desconecte de verdad al expulsado.
+
+## Video de la portada (subido el 2026-12-27)
+
+«De la mano al pizarrón» (13.6 s), entre el código y las herramientas de `index.html`; lógica en `js/portada.js`, estilo `.video-portada`
+en `css/portada.css`, archivos `assets/portada/de-la-mano-al-pizarron.mp4|webp`. Se arma en `repos/connectalive-reel` (leer su
+`GUION.md`). Arranca solo y en silencio a la vista; `preload="none"`, así no pesa al abrir. Lleva el crédito de la música.
