@@ -15,6 +15,10 @@ export const APP_SCHEMA = "connectalive";
 // (libres/<usuario>/<código>/…). Políticas en supabase/migrations/.
 export const STORAGE_BUCKET = "connectalive";
 
+// La dirección que se comparte en enlaces y correos. En la web es la misma
+// página; la app Lite la cambia al armarse (ahí la página vive en el teléfono).
+export const ORIGEN_WEB = location.origin;
+
 // Endpoint local de la función que emite el JWT de LiveKit.
 export const TOKEN_ENDPOINT = "/.netlify/functions/token";
 

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Connectalive — Borrar mi cuenta</title>
+  <meta name="description" content="Cómo borrar tu cuenta y tus datos de Connectalive y Connectalive Lite.">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="icon" href="/assets/icono.png" type="image/png">
+  <meta name="theme-color" content="#0f172a">
+</head>
+<body class="pantalla-luz">
+  <main class="portada">
+    <header class="marca">
+      <a href="/inicio" class="marca-link">
+        <img src="/assets/icono.png" alt="" class="marca-icono">
+        <span class="marca-nombre">Connectalive</span>
+      </a>
+    </header>
+
+    <section class="tarjeta">
+      <h1>Borrar mi cuenta</h1>
+      <p>Vale para Connectalive y Connectalive Lite. Se borra en el momento y no se puede deshacer:</p>
+      <ul>
+        <li>tus pizarras y lo que escribiste en ellas;</li>
+        <li>los PDF que subiste y lo que subrayaste;</li>
+        <li>tus clases, mensajes y archivos;</li>
+        <li>tu nombre, tu correo y tu acceso.</li>
+      </ul>
+      <p class="pista">Si usas la misma cuenta en Market, LigaBC, Planora o Smartagent, se borra todo lo de Connectalive y tu acceso sigue sirviendo en esas apps.</p>
+
+      <div id="con-sesion" class="oculto">
+        <p>Cuenta: <strong id="correo"></strong></p>
+        <button class="btn btn-peligro" type="button" id="btn-borrar">Borrar mi cuenta y mis datos</button>
+      </div>
+      <div id="sin-sesion" class="oculto">
+        <a class="btn btn-primario" href="/entrar?volver=%2Fborrar-cuenta" id="lnk-entrar">Entrar para borrarla</a>
+      </div>
+      <p id="mensaje" class="mensaje oculto"></p>
+      <p class="pista">¿No puedes entrar? Escribe a <a href="mailto:soporte@smrt-app.org?subject=Borrar%20mi%20cuenta%20de%20Connectalive">soporte@smrt-app.org</a> desde el correo de tu cuenta y la borramos nosotros.</p>
+    </section>
+  </main>
+
+  <script type="module" src="/js/borrar-cuenta.js"></script>
+</body>
+</html>

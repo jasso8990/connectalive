@@ -83,9 +83,10 @@ export async function crearVisor({ fuente, canvas, contenedor, alMedir }) {
   const minis = new Map();
   let cola = Promise.resolve();
   function miniatura(n, ancho = 220) {
-    if (minis.has(n)) return Promise.resolve(minis.get(n));
+    const clave = `${n}x${ancho}`;
+    if (minis.has(clave)) return Promise.resolve(minis.get(clave));
     cola = cola.then(async () => {
-      if (minis.has(n)) return minis.get(n);
+      if (minis.has(clave)) return minis.get(clave);
       const p = await doc.getPage(n);
       const base = p.getViewport({ scale: 1 });
       const v = p.getViewport({ scale: ancho / base.width });
@@ -94,7 +95,7 @@ export async function crearVisor({ fuente, canvas, contenedor, alMedir }) {
       c.height = Math.round(v.height);
       await p.render({ canvasContext: c.getContext("2d"), viewport: v }).promise;
       const url = c.toDataURL("image/jpeg", 0.72);
-      minis.set(n, url);
+      minis.set(clave, url);
       return url;
     }).catch(() => null);
     return cola;

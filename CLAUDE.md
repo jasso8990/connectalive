@@ -289,8 +289,7 @@ LiveKit refleja el permiso técnico en caliente vía `permiso.js`.
   tableta mira mientras la PC y los alumnos siguen en la suya. Con teclado o
   clicker: las flechas mueven lo que miras, Enter proyecta. Las miniaturas
   las hace `visor.miniatura(n)` (`diapositivas.js`) en su propio canvas, de
-  una en una y guardadas ya hechas. La presentación libre (`/presentacion`)
-  funciona igual.
+  una en una y guardadas ya hechas. La presentación libre ya NO es así: ver «Vista del presentador».
 - **Vista de cada quien** (Maestro / Ambos / Presentación o Pizarra):
   selector en la barra de arriba cuando hay pizarra o PDF abierto. Es de cada
   navegador (`localStorage cl-vista`), no cambia lo que ven los demás.
@@ -382,6 +381,16 @@ LiveKit refleja el permiso técnico en caliente vía `permiso.js`.
     la PC y en el celular. `tablero.js` reabre el canal de Realtime si murió
     y late de inmediato al volver al frente.
   Ver con el código lo puede cualquier cuenta.
+- **Vista del presentador** (2027-01-01, pedida por Juan con una captura de la de PowerPoint): el que controla `/presentacion` ve
+  la diapositiva, la siguiente, notas, cronómetro y hora (`js/presentador.js`, `css/presentador.css`). Aquí **las flechas sí
+  mueven la pantalla**; para mirar sin mostrar está «Todas» → tocar una → «Mostrar en pantalla». Las notas salen del .pptx
+  (`js/notas.js`, se lee en el aparato y queda en su `localStorage`) porque el PDF no las trae. «En negro» es un trazo que tapa y no
+  se guarda: sirve con cualquier PC ya abierta. Con otra cuenta se ve todo desde que entra; moverla pide permiso a la PC.
+- `/presentacion?modo=control` sin código: la tableta elige el PDF y la PC (con cualquier cuenta) sólo abre el enlace.
+- **La app Lite (`../connectalive-lite`) copia estos archivos**: pizarra, presentación, borrar cuenta y sus módulos. Las rutas
+  internas se escriben entre comillas (`"/inicio"`), que es como ella las reconoce; para enlaces que salen, `ORIGEN_WEB`.
+- **Borrar cuenta** (`/borrar-cuenta`, `borrar_mi_cuenta()`): borra lo de Connectalive, y la cuenta sólo si ninguna otra app
+  tiene algo suyo (lo pregunta a las llaves foráneas a `auth.users`, que borran en cascada).
 - PDFs libres en `connectalive/libres/<dueño>/<código>/…`. Sólo los lee quien
   ya abrió ese código (`tablero_vistas`), así listar el bucket no revela nada.
   La política de Storage pregunta con `connectalive.vi_tablero()` (SECURITY

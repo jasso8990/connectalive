@@ -205,6 +205,8 @@ export function conectarTablero(codigo, eventos = {}) {
     },
     trazo(t, terminado) { enviar("trazo", { t, fin: terminado }); },
     trazos(lista) { enviar("trazos", { lista }); guardar({ p_trazos: lista }); },
+    // Cambia lo que se ve sin guardarlo (pantalla en negro).
+    mostrarSolo(lista) { enviar("trazos", { lista }); },
     guardarTrazos(lista) { guardar({ p_trazos: lista }); },
     vista(v) { enviar("vista", v); guardar({ p_zoom: v.zoom, p_pan_x: v.x, p_pan_y: v.y }, 300); },
     pagina(n) {

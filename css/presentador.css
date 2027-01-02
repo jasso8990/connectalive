@@ -1,0 +1,179 @@
+/* Vista del presentador: la tableta o el celular que controla la presentación.
+   Oscura a propósito: se usa en salones a media luz y no le roba vista a la
+   diapositiva. Acostada va en dos columnas; parada, una debajo de otra. */
+
+.solo-control { display: none !important; }
+.modo-control {
+  --pr-fondo: #17191d; --pr-panel: #22252b; --pr-linea: #383d46;
+  --pr-texto: #f1f3f6; --pr-suave: #b3bac6; --pr-vivo: #6ea8ff;
+  background: var(--pr-fondo); color: var(--pr-texto);
+}
+.modo-control.con-vista .pr-reloj,
+.modo-control.controlando .pr-herr,
+.modo-control.controlando .pr-nav { display: flex !important; }
+.modo-control.con-vista .pr-lado { display: flex !important; }
+.modo-control.controlando #btn-soltar { display: inline-flex !important; }
+
+/* Elegir el PDF, o un aviso de que no se encontró */
+.modo-control .tarjeta { background: #fff; color: #0f172a; }
+
+/* Barra de arriba */
+.modo-control .herr-top { background: transparent; border-color: var(--pr-linea); backdrop-filter: none; padding: 6px 14px; flex-wrap: nowrap; }
+.modo-control .herr-top .marca-nombre { font-size: 15px; font-weight: 600; max-width: 30vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modo-control .herr-sesion { color: var(--pr-suave); min-width: 0; white-space: nowrap; }
+.modo-control .herr-acciones { flex-wrap: nowrap; }
+.modo-control .herr-top .btn-lineal { color: var(--pr-suave); white-space: nowrap; min-height: 40px; }
+.modo-control .herr-top .btn-lineal:hover { color: var(--pr-texto); }
+.modo-control .chip-codigo { background: var(--pr-panel); border-color: var(--pr-linea); color: var(--pr-suave); cursor: pointer; min-height: 34px; }
+.modo-control .chip-codigo strong { color: var(--pr-texto); }
+.modo-control #chip-pagina { display: none; }
+
+/* Mientras se elige el PDF o se espera el control no hay columnas. */
+.modo-control .diapo-modo { gap: 8px; }
+.modo-control .diapo-caja { background: #000; border-radius: 6px; flex: 1 1 auto; }
+.modo-control .diapo-caja.es-previa { outline: 3px solid #d68bff; outline-offset: -3px; }
+.pr-negra { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 15; white-space: nowrap;
+  background: rgba(0,0,0,.86); color: #fff; font-size: 15px; font-weight: 600; padding: 10px 18px; border-radius: 999px; }
+
+.modo-control.con-vista .diapo-modo {
+  display: grid; column-gap: 16px;
+  grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "reloj lado" "caja lado" "herr lado" "nav lado";
+  padding: 8px 14px 12px;
+}
+.pr-reloj { grid-area: reloj; align-items: center; gap: 4px; font-size: 18px; color: var(--pr-suave); font-variant-numeric: tabular-nums; }
+.pr-crono { color: var(--pr-texto); font-weight: 600; margin-right: 4px; }
+.pr-hora { margin-left: auto; }
+.pr-icono { min-width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--pr-suave);
+  display: inline-grid; place-items: center; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.pr-icono:active { background: var(--pr-panel); color: var(--pr-texto); }
+.pr-icono svg { width: 20px; height: 20px; }
+.ic-seguir, .en-pausa .ic-pausa { display: none; }
+.en-pausa .ic-seguir { display: block; }
+.pr-icono.en-pausa { color: #ffc45c; }
+.modo-control.con-vista .diapo-caja { grid-area: caja; }
+
+/* Herramientas */
+.pr-herr { grid-area: herr; flex-direction: column; gap: 6px; }
+.pr-botones { display: flex; gap: 6px; }
+.pr-botones button { flex: 0 1 96px; min-width: 0; padding: 8px 4px 6px; border: 0; border-radius: 10px; background: transparent; color: var(--pr-suave);
+  display: flex; flex-direction: column; align-items: center; gap: 3px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.pr-botones button svg { width: 26px; height: 26px; }
+.pr-botones button:active { background: var(--pr-panel); }
+.pr-botones button.activo { background: #24406b; color: #fff; }
+.modo-control .barra-dibujo { background: var(--pr-panel); border-color: transparent; border-radius: 10px; }
+.modo-control .barra-dibujo button { color: var(--pr-texto); }
+.modo-control .barra-dibujo button:hover { background: var(--pr-linea); }
+.modo-control .barra-dibujo button.activo { background: #24406b; color: #fff; border-color: transparent; }
+.modo-control .barra-dibujo button.color { border-color: var(--pr-panel); box-shadow: 0 0 0 1px var(--pr-linea); }
+.modo-control .barra-dibujo button.color.activo { box-shadow: 0 0 0 3px #fff; }
+.modo-control .barra-sep { background: var(--pr-linea); }
+.modo-control .control-zoom .btn { background: var(--pr-panel); color: var(--pr-texto); border-color: var(--pr-linea); min-width: 44px; min-height: 44px; }
+.pr-herr .pista { display: none; }
+
+/* Anterior y siguiente: lo que más se toca, lo más grande */
+.pr-nav { grid-area: nav; align-items: center; justify-content: center; gap: 22px; }
+.pr-nav > button { width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--pr-suave); background: transparent; color: var(--pr-texto);
+  display: grid; place-items: center; cursor: pointer; transition: background .1s ease; }
+.pr-nav > button:active { background: #24406b; }
+.pr-nav > button:disabled { opacity: .3; }
+.pr-nav svg { width: 30px; height: 30px; }
+.pr-cuenta { min-width: 92px; text-align: center; font-size: 19px; font-variant-numeric: tabular-nums; }
+.pr-cuenta i { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: #000; overflow: hidden; }
+.pr-cuenta b { display: block; height: 100%; background: var(--pr-vivo); }
+
+/* La que sigue y las notas */
+.pr-lado { grid-area: lado; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; border-left: 1px solid var(--pr-linea); padding-left: 16px; }
+.pr-titulo { color: var(--pr-suave); font-size: 16px; }
+.pr-sig { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 0 12px; border: 0; border-bottom: 1px solid var(--pr-linea);
+  background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.pr-sig-marco { display: grid; place-items: center; aspect-ratio: 16 / 9; max-height: 34dvh; background: #000; border-radius: 6px; overflow: hidden; }
+.pr-sig-marco img { width: 100%; height: 100%; object-fit: contain; grid-area: 1 / 1; }
+.pr-sig-marco img:not([src]) { visibility: hidden; }
+.pr-fin { display: none; grid-area: 1 / 1; color: var(--pr-suave); font-size: 14px; }
+.pr-sig:disabled { cursor: default; }
+.pr-sig:disabled .pr-fin { display: block; }
+.pr-notas-caja { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pr-notas-cabeza { display: flex; align-items: center; }
+.pr-notas-cabeza .pr-titulo { margin-right: auto; }
+.pr-notas { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; white-space: pre-wrap; overflow-wrap: anywhere;
+  line-height: 1.4; user-select: text; }
+.pr-sin-notas { flex: 1; margin: 4px 0; color: var(--pr-suave); font-size: 15px; }
+.pr-notas-pie { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.pr-enlace { border: 0; padding: 10px 0; background: transparent; color: var(--pr-vivo); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+
+/* Todas las diapositivas */
+#dlg-todas { width: min(900px, calc(100vw - 24px)); max-width: none; }
+.dlg-todas-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.dlg-todas-cabeza h3 { margin: 0; font-size: 17px; }
+.pr-todas { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; max-height: 70dvh; overflow-y: auto; padding: 3px; }
+.pr-todas .dp-mini { width: 100%; }
+.pr-todas .dp-mini-lamina { aspect-ratio: 16 / 9; }
+#dlg-notas { width: min(560px, calc(100vw - 24px)); max-width: none; }
+#dlg-notas textarea { width: 100%; padding: 12px; border: 1px solid var(--linea); border-radius: var(--radio-chico); font: inherit; font-size: 16px; resize: vertical; }
+
+/* Celular parado: diapositiva, herramientas, la que sigue, notas y flechas */
+@media (orientation: portrait) {
+  .modo-control.con-vista .diapo-modo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "reloj" "caja" "herr" "lado" "nav";
+    padding: 4px 12px 12px;
+  }
+  .modo-control.con-vista .diapo-caja { aspect-ratio: 16 / 9; max-height: 44dvh; width: 100%; }
+  .pr-botones button { flex: 1 1 0; }
+  .pr-lado { border-left: 0; padding-left: 0; border-top: 1px solid var(--pr-linea); gap: 4px; }
+  .pr-sig { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+  .pr-sig-marco { flex: 0 0 46%; }
+  .pr-sig .pr-titulo { font-size: 15px; }
+}
+@media (orientation: portrait) and (min-width: 700px) {
+  .pr-lado { flex-direction: row; gap: 18px; padding-top: 8px; }
+  .pr-sig { flex: 0 0 42%; flex-direction: column; align-items: stretch; justify-content: flex-start; border-bottom: 0; padding: 0; }
+  .pr-sig-marco { flex: none; }
+}
+@media (max-width: 700px) {
+  .modo-control .herr-top { padding: 4px 8px; gap: 4px; }
+  .modo-control #estado-texto { display: none; }
+  .modo-control .herr-top .btn-lineal { padding: 6px; }
+  .modo-control .barra-dibujo.barra-horizontal { gap: 2px; flex-wrap: nowrap; justify-content: space-between; }
+  .modo-control .barra-dibujo button:not(.color) { width: 36px; }
+}
+/* Celular corto: la que sigue y las notas se recorren juntas */
+@media (orientation: portrait) and (max-height: 740px) {
+  .modo-control.con-vista .diapo-modo { padding-bottom: 6px; gap: 4px; }
+  .pr-lado { overflow-y: auto; }
+  .pr-notas-caja, .pr-notas { flex: none; }
+  .pr-sig-marco { flex-basis: 34%; }
+  .pr-botones button svg { width: 22px; height: 22px; }
+  .pr-nav > button { width: 52px; height: 52px; }
+}
+
+/* Celular acostado: no sobra alto, flechas y herramientas en un renglón */
+@media (orientation: landscape) and (max-height: 520px) {
+  .modo-control .herr-top { padding: 2px 12px; }
+  .modo-control.con-vista .diapo-modo {
+    grid-template-columns: auto minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "herr caja lado" "herr nav lado";
+    column-gap: 10px; row-gap: 6px; padding: 6px 12px 8px;
+  }
+  .pr-reloj { grid-area: nav; z-index: 1; font-size: 15px; pointer-events: none; }
+  .pr-reloj .pr-icono { pointer-events: auto; min-width: 34px; }
+  .pr-botones { flex-direction: column; gap: 0; }
+  .pr-botones button { flex: none; width: 66px; padding: 5px 2px; font-size: 11px; }
+  .pr-botones button svg { width: 22px; height: 22px; }
+  .pr-herr { position: relative; overflow: visible; }
+  .pr-herr .control-panel { position: absolute; left: 74px; top: 0; z-index: 25; width: max-content; max-width: 52vw; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  .pr-herr .control-zoom { background: var(--pr-panel); border-radius: 10px; padding: 6px; }
+  .pr-nav { gap: 10px; }
+  .pr-nav > button { width: 46px; height: 46px; }
+  .pr-nav svg { width: 24px; height: 24px; }
+  .pr-cuenta { min-width: 70px; font-size: 15px; }
+  .pr-lado { gap: 4px; padding-left: 10px; }
+  .pr-sig { padding: 0 0 6px; gap: 2px; }
+  .pr-sig .pr-titulo { font-size: 13px; }
+  .pr-notas-cabeza .pr-icono { height: 34px; }
+  .pr-enlace { padding: 4px 0; font-size: 13px; }
+}

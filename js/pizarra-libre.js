@@ -11,6 +11,7 @@ import { crearLienzo, conectarBarra, ajustarMarco } from "./lienzo.js";
 import { leerTablero, conectarTablero, limpiarCodigo, recordarUltima, olvidarUltima } from "./tablero.js";
 import { copiar, pantallaCompleta, mantenerDespierta } from "./util.js";
 import { sb } from "./supabase.js";
+import { ORIGEN_WEB } from "./config.js";
 
 const $ = (s) => document.querySelector(s);
 await requireUser();
@@ -132,7 +133,7 @@ recordarUltima({
 $("#btn-tomar").addEventListener("click", () => tomar(false));
 $("#btn-completa").addEventListener("click", () => pantallaCompleta(document.documentElement));
 
-const enlace = `${location.origin}/pizarra?c=${codigo}`;
+const enlace = `${ORIGEN_WEB}/pizarra?c=${codigo}`;
 $("#btn-compartir").addEventListener("click", () => {
   $("#dlg-codigo").textContent = codigo;
   $("#dlg-enlace").textContent = enlace;

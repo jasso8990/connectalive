@@ -62,6 +62,12 @@
   to = "/terminos.html"
   status = 200
 
+# Google Play pide una dirección pública para borrar la cuenta.
+[[redirects]]
+  from = "/borrar-cuenta"
+  to = "/borrar-cuenta.html"
+  status = 200
+
 # El código y las migraciones NO se sirven como página. Netlify publica la
 # carpeta entera; sin esto cualquiera podría bajar supabase/migrations/*.sql y
 # ver el mapa de las políticas RLS. No hay llaves adentro, pero no se regala.

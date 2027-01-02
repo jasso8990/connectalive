@@ -6,6 +6,7 @@
 // perfil global.
 
 import { sb } from "./supabase.js";
+import { ORIGEN_WEB } from "./config.js";
 
 /** Devuelve el user autenticado o null. */
 export async function currentUser() {
@@ -46,8 +47,8 @@ export async function registrar(email, password, nombre, volver) {
     options: {
       data: { nombre_mostrar: nombre },
       emailRedirectTo: volver
-        ? `${location.origin}/entrar?volver=${encodeURIComponent(volver)}`
-        : location.origin,
+        ? `${ORIGEN_WEB}/entrar?volver=${encodeURIComponent(volver)}`
+        : ORIGEN_WEB,
     },
   });
   if (error) throw error;

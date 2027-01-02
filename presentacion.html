@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Connectalive — Presentación</title>
   <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/presentador.css">
   <link rel="icon" href="/assets/icono.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/icono.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -19,21 +20,22 @@
     <div class="herr-sesion">
       <span class="punto-estado" id="estado-punto"></span>
       <span id="estado-texto">…</span>
-      <span class="chip chip-codigo oculto" id="chip-codigo">Código <strong id="codigo">——</strong></span>
+      <span class="chip chip-codigo oculto" id="chip-codigo"><span class="ocultar-movil">Código</span> <strong id="codigo">——</strong></span>
       <span class="chip oculto" id="chip-pagina">— / —</span>
     </div>
     <div class="herr-acciones">
       <button class="btn btn-lineal btn-chico oculto" type="button" id="btn-liberar" title="El celular que controla deja de hacerlo y otro puede entrar">Liberar control</button>
       <button class="btn btn-secundario btn-chico oculto" type="button" id="btn-completa">Pantalla completa</button>
-      <button class="btn btn-lineal btn-chico oculto" type="button" id="btn-cerrar">Cerrar presentación</button>
+      <button class="btn btn-lineal btn-chico solo-control" type="button" id="btn-soltar" title="Otro celular podrá controlarla">Dejar <span class="ocultar-movil">el </span>control</button>
+      <button class="btn btn-lineal btn-chico oculto" type="button" id="btn-cerrar">Cerrar<span class="ocultar-movil">&nbsp;presentación</span></button>
     </div>
   </header>
 
   <!-- Paso 1 (PC): elegir el PDF -->
   <main class="herr-cuerpo centrado oculto" id="paso-subir">
     <section class="tarjeta tarjeta-media">
-      <h1>Proyectar un PDF</h1>
-      <p class="pista">Esta pantalla muestra la presentación. Luego la controlas desde tu celular con el código que va a aparecer.</p>
+      <h1 id="subir-titulo">Proyectar un PDF</h1>
+      <p class="pista" id="subir-texto">Esta pantalla muestra la presentación. Luego la controlas desde tu celular con el código que va a aparecer.</p>
       <p class="pista pista-chica">¿Tienes PowerPoint o Keynote? Guárdalo como PDF (Archivo → Guardar como → PDF).</p>
       <label class="btn btn-primario" for="input-pdf" id="lbl-pdf">Elegir PDF</label>
       <input type="file" id="input-pdf" accept="application/pdf,.pdf" hidden>
@@ -43,6 +45,19 @@
 
   <!-- Paso 2: la presentación (proyector o control) -->
   <main class="herr-cuerpo diapo-modo oculto" id="paso-diapo">
+    <!-- Lo `solo-control` es la vista del presentador: la tableta o el celular que controla -->
+    <div class="pr-reloj solo-control">
+      <span class="pr-crono" id="pr-crono">0:00:00</span>
+      <button type="button" class="pr-icono" id="pr-pausa" aria-label="Pausar el cronómetro">
+        <svg class="ic-pausa" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        <svg class="ic-seguir" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7Z"/></svg>
+      </button>
+      <button type="button" class="pr-icono" id="pr-reinicio" aria-label="Poner el cronómetro en cero">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+      <span class="pr-hora" id="pr-hora"></span>
+    </div>
+
     <section class="diapo-caja" id="caja">
       <div class="diapo-envoltura" id="envoltura">
         <canvas id="pdf"></canvas>
@@ -53,7 +68,7 @@
         <button type="button" class="btn btn-primario" id="vp-mostrar">Mostrar en pantalla</button>
         <button type="button" class="dp-volver" id="vp-volver">Volver a la que se ve</button>
       </div>
-      <span class="dp-en-pantalla oculto" id="dp-en-pantalla">● En pantalla</span>
+      <span class="pr-negra oculto" id="pr-negra">La pantalla está en negro</span>
       <div class="aviso-flotante oculto" id="aviso"></div>
       <div class="codigo-proyector oculto" id="codigo-proyector">
         <span>Controla desde tu celular</span>
@@ -62,20 +77,12 @@
       </div>
     </section>
 
-    <!-- Sólo en el celular que controla -->
-    <section class="control oculto" id="control">
-      <div class="control-pestanas" role="tablist">
-        <button type="button" data-pestana="diapos" class="activo">Diapositivas</button>
-        <button type="button" data-pestana="subrayar">Subrayar</button>
-        <button type="button" data-pestana="zoom">Zoom</button>
-      </div>
-
-      <div class="control-panel" data-panel="diapos">
-        <div class="dp-dos">
-          <button type="button" class="dp-mini oculto" id="mini-ant" aria-label="Ver la anterior"><span class="dp-mini-lamina"></span><span class="dp-mini-num"></span></button>
-          <button type="button" class="dp-mini oculto" id="mini-sig" aria-label="Ver la siguiente"><span class="dp-mini-lamina"></span><span class="dp-mini-num"></span></button>
-        </div>
-        <p class="pista pista-chica">Toca la anterior o la siguiente para verla aquí. La pantalla sólo cambia cuando tocas «Mostrar en pantalla», sobre la diapositiva.</p>
+    <section class="pr-herr solo-control">
+      <div class="pr-botones">
+        <button type="button" data-modo="subrayar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>Subrayar</button>
+        <button type="button" id="btn-todas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/></svg>Todas</button>
+        <button type="button" data-modo="zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>Zoom</button>
+        <button type="button" id="btn-negra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M4 15 20 5"/></svg>En negro</button>
       </div>
 
       <div class="control-panel oculto barra-dibujo barra-horizontal" data-panel="subrayar" id="barra">
@@ -116,9 +123,57 @@
         </div>
       </div>
 
-      <button type="button" class="control-soltar" id="btn-soltar">Dejar el control</button>
     </section>
+
+    <aside class="pr-lado solo-control">
+      <button type="button" class="pr-sig" id="pr-sig">
+        <span class="pr-titulo">Diapositiva siguiente</span>
+        <span class="pr-sig-marco"><img id="pr-sig-lamina" alt=""><span class="pr-fin">Fin de la presentación</span></span>
+      </button>
+      <div class="pr-notas-caja">
+        <div class="pr-notas-cabeza">
+          <span class="pr-titulo">Notas</span>
+          <button type="button" class="pr-icono" id="pr-letra-menos" aria-label="Letra más chica">A−</button>
+          <button type="button" class="pr-icono" id="pr-letra-mas" aria-label="Letra más grande">A+</button>
+        </div>
+        <div class="pr-notas oculto" id="pr-notas" tabindex="0"></div>
+        <p class="pr-sin-notas" id="pr-sin-notas"></p>
+        <div class="pr-notas-pie">
+          <label class="pr-enlace" for="pr-pptx">Traer de PowerPoint</label>
+          <input type="file" id="pr-pptx" accept="application/vnd.openxmlformats-officedocument.presentationml.presentation,.pptx" hidden>
+          <button type="button" class="pr-enlace" id="pr-escribir">Escribir</button>
+        </div>
+      </div>
+    </aside>
+
+    <nav class="pr-nav solo-control" aria-label="Cambiar de diapositiva">
+      <button type="button" id="pr-ant" aria-label="Anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+      <div class="pr-cuenta"><span id="pr-cuenta"></span><i><b id="pr-avance"></b></i></div>
+      <button type="button" id="pr-avanzar" aria-label="Siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+    </nav>
   </main>
+
+  <dialog id="dlg-todas">
+    <div class="dlg-todas-cabeza"><h3>Toca una para verla aquí primero</h3><button type="button" class="btn btn-secundario btn-chico" id="dlg-todas-cerrar">Cerrar</button></div>
+    <div class="pr-todas" id="pr-todas"></div>
+  </dialog>
+
+  <dialog id="dlg-notas">
+    <form class="stack">
+      <h3 id="dlg-notas-titulo">Notas</h3>
+      <textarea id="dlg-notas-texto" rows="8" aria-labelledby="dlg-notas-titulo"></textarea>
+      <menu class="acciones"><button type="button" id="dlg-notas-no">Cancelar</button><button type="submit" class="btn-primario">Guardar</button></menu>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-pantalla">
+    <div class="stack">
+      <h3>Verla en la PC o en la tele</h3>
+      <p class="pista">Abre esta dirección en el navegador de la PC. Puede entrar con otra cuenta, no tiene que ser la tuya:</p>
+      <div class="codigo-caja"><span id="dlg-pantalla-enlace" class="texto-mono"></span><button class="btn btn-primario btn-chico" type="button" id="dlg-pantalla-copiar">Copiar</button></div>
+      <menu class="acciones"><button type="button" id="dlg-pantalla-cerrar">Listo</button></menu>
+    </div>
+  </dialog>
 
   <script type="module" src="/js/presentacion-libre.js"></script>
 </body>

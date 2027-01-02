@@ -49,8 +49,8 @@ $("#form-registro").addEventListener("submit", async (e) => {
   }
 });
 
-// --- Unirse por enlace o código ---
-$("#form-codigo").addEventListener("submit", (e) => {
+// --- Unirse por enlace o código (la app Lite no lo trae) ---
+$("#form-codigo")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const raw = $("#codigo").value.trim();
   if (!raw) return;

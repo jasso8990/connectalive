@@ -42,6 +42,8 @@ export function pantallaCompleta(el) {
 // y en el celular). El navegador suelta el candado cada vez que la pestaña
 // se oculta, así que se vuelve a pedir al regresar.
 export function mantenerDespierta() {
+  // El navegador de la app de Android no trae Wake Lock: lo hace la app.
+  window.Capacitor?.Plugins?.Pantalla?.prendida({ si: true });
   if (!("wakeLock" in navigator)) return;
   let candado = null;
   const pedir = async () => {

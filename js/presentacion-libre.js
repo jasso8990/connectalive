@@ -5,14 +5,19 @@
 //   /presentacion                    la PC elige el PDF (queda como proyector)
 //   /presentacion?c=CODIGO           proyector (p. ej. otra PC o tras un F5)
 //   /presentacion?c=CODIGO&modo=control   el celular que controla
+//   /presentacion?modo=control       el celular elige el PDF y lo controla;
+//                                    la PC sólo abre el enlace
+//
+// El que controla tiene la vista del presentador (presentador.js).
 
 import { requireUser } from "./auth.js";
 import { sb } from "./supabase.js";
 import { crearLienzo, conectarBarra } from "./lienzo.js";
 import { crearTablero, leerTablero, conectarTablero, limpiarCodigo, recordarUltima, olvidarUltima } from "./tablero.js";
 import { crearVisor, contarPaginas } from "./diapositivas.js";
-import { pantallaCompleta, mostrarMensaje, mantenerDespierta } from "./util.js";
-import { STORAGE_BUCKET } from "./config.js";
+import { copiar, pantallaCompleta, mostrarMensaje, mantenerDespierta } from "./util.js";
+import { crearPresentador } from "./presentador.js";
+import { STORAGE_BUCKET, ORIGEN_WEB } from "./config.js";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -21,8 +26,10 @@ const user = await requireUser();
 const params = new URLSearchParams(location.search);
 let codigo = limpiarCodigo(params.get("c"));
 const esControl = params.get("modo") === "control";
+document.body.classList.toggle("modo-control", esControl);
 
 let datos = null;
+let recienElegido = null;             // el PDF que se subió desde aquí: no se vuelve a bajar
 let visor = null;
 let lienzo = null;
 let sync = null;
@@ -30,7 +37,9 @@ let pagina = 1;
 let privada = null;                 // diapositiva que el control mira sin proyectar
 let vistaPantalla = { zoom: 100, x: 0, y: 0 };
 let ultimoFueTrazo = false;
-let pestana = "diapos";             // pestaña del control: diapos | subrayar | zoom
+let presentador = null;             // (control) cronómetro, notas, la que sigue
+let herramienta = null;             // (control) null | "subrayar" | "zoom"
+let negra = false;                  // (control) la pantalla está en negro
 let esperando = false;              // otro celular tiene el control
 let controlListo = false;           // ya se armaron los botones del control
 let pedi = false;                   // (otra cuenta) ya le pedí el control a la PC
@@ -57,6 +66,10 @@ function fallo(titulo, detalle) {
 // --- Paso 1: la PC elige el PDF --------------------------------------------
 if (!codigo) {
   estado("Sin presentación", false);
+  if (esControl) {
+    $("#subir-titulo").textContent = "Presentar un PDF";
+    $("#subir-texto").textContent = "Lo controlas desde aquí. Al elegirlo te damos el enlace para abrirlo en la PC o en la tele.";
+  }
   $("#paso-subir").classList.remove("oculto");
   $("#input-pdf").addEventListener("change", async (e) => {
     const f = e.target.files[0];
@@ -72,6 +85,7 @@ if (!codigo) {
     $("#lbl-pdf").classList.add("deshabilitado");
     try {
       const paginas = await contarPaginas(f);
+      recienElegido = f;
       const t = await crearTablero("presentacion", f.name);
       codigo = t.codigo;
       const ruta = `libres/${user.id}/${codigo}/${Date.now()}_${f.name.replace(/[^\w.\-]+/g, "_")}`;
@@ -81,9 +95,10 @@ if (!codigo) {
         p_codigo: codigo, p_token: null, p_pdf_path: ruta, p_paginas: paginas, p_pagina: 1,
       });
       if (eG) throw eG;
-      history.replaceState({}, "", `/presentacion?c=${codigo}`);
+      history.replaceState({}, "", `/presentacion?c=${codigo}${esControl ? "&modo=control" : ""}`);
       $("#paso-subir").classList.add("oculto");
       await iniciar();
+      if (presentador) abrirPantalla();
     } catch (err) {
       mostrarMensaje(msg, err.message || "No se pudo preparar la presentación.");
       $("#lbl-pdf").textContent = "Elegir PDF";
@@ -112,7 +127,6 @@ async function iniciar() {
   $("#titulo").textContent = datos.pdf_nombre || "Presentación";
   document.title = `Connectalive — ${datos.pdf_nombre || "Presentación"}`;
   if (datos.soy_dueno) $("#btn-cerrar").classList.remove("oculto");
-  document.body.classList.toggle("modo-control", esControl);
 
   sync = conectarTablero(codigo, {
     pagina: ({ pagina: n }) => { if (n !== pagina) irA(n, false); },
@@ -174,11 +188,16 @@ async function iniciar() {
   vistaPantalla = { zoom: datos.zoom, x: datos.pan_x, y: datos.pan_y };
   lienzo.setVista(vistaPantalla);
 
-  const { data: firmada, error: eF } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(datos.pdf_path, 60 * 60 * 6);
-  if (eF) return fallo("No se pudo abrir el PDF", eF.message);
+  let fuente;
+  if (recienElegido) fuente = new Uint8Array(await recienElegido.arrayBuffer());
+  else {
+    const { data: firmada, error: eF } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(datos.pdf_path, 60 * 60 * 6);
+    if (eF) return fallo("No se pudo abrir el PDF", eF.message);
+    fuente = firmada.signedUrl;
+  }
   try {
     visor = await crearVisor({
-      fuente: firmada.signedUrl,
+      fuente,
       canvas: $("#pdf"),
       contenedor: $("#caja"),
       alMedir: ({ ancho, alto }) => {
@@ -221,6 +240,7 @@ async function releer() {
 
 async function irA(n, avisar) {
   n = Math.max(1, Math.min(n, visor.total));
+  if (avisar) ponerNegra(false);
   pagina = n;
   privada = null;
   vistaPantalla = { zoom: 100, x: 0, y: 0 };
@@ -230,7 +250,7 @@ async function irA(n, avisar) {
   await visor.ir(n);
   pintarPagina();
   pintarZoom();
-  if (esControl) aplicarPestana();
+  if (esControl) aplicarHerramienta();
 }
 
 /** La diapositiva que mira este dispositivo (la previa, si la hay). */
@@ -239,35 +259,9 @@ function vistaActual() { return privada ?? pagina; }
 function pintarPagina() {
   $("#chip-pagina").textContent = `${vistaActual()} / ${visor.total}`;
   if (!esControl) return;
-  pintarMinis();
-}
-
-// En lugar de flechas: la anterior y la siguiente en miniatura. El botón de
-// proyectar vive encima de la diapositiva, no aquí abajo.
-function pintarMinis() {
-  const vista = vistaActual();
-  for (const [sel, n] of [["#mini-ant", vista - 1], ["#mini-sig", vista + 1]]) {
-    const b = $(sel);
-    if (!b) continue;
-    const hay = n >= 1 && n <= visor.total;
-    b.classList.toggle("oculto", !hay);
-    if (!hay) continue;
-    b.classList.toggle("en-pantalla", n === pagina);
-    b.querySelector(".dp-mini-num").textContent = n;
-    const lamina = b.querySelector(".dp-mini-lamina");
-    if (lamina.dataset.pagina !== String(n)) {
-      lamina.dataset.pagina = String(n);
-      lamina.style.backgroundImage = "";
-      lamina.classList.remove("lista");
-      visor.miniatura(n).then((url) => {
-        if (!url || lamina.dataset.pagina !== String(n)) return;
-        lamina.style.backgroundImage = `url("${url}")`;
-        lamina.classList.add("lista");
-      });
-    }
-  }
+  presentador?.pintar(vistaActual(), pagina);
   $("#dp-mando").classList.toggle("oculto", privada == null);
-  $("#dp-en-pantalla").classList.toggle("oculto", privada != null);
+  $("#caja").classList.toggle("es-previa", privada != null);
   $("#vp-volver").textContent = `Volver a la ${pagina}`;
 }
 function pintarZoom() {
@@ -368,7 +362,7 @@ async function tomarOEsperar() {
     if (!String(err.message).startsWith("OCUPADO")) { fallo("No se pudo conectar el control", err.message); return false; }
     esperando = true;
     estado("Esperando", false);
-    $("#control").classList.add("oculto");
+    mostrarControl(false);
     lienzo.setEditable(false);
     aviso("Otro celular está controlando esta presentación. En cuanto deje el control (o lo liberes desde la PC), entras aquí.", true);
     return false;
@@ -377,9 +371,10 @@ async function tomarOEsperar() {
   pedi = false;
   $("#aviso").classList.add("oculto");
   sync.hola();
+  sync.mostrarSolo(lienzo.trazos);   // por si la app se cerró con la pantalla en negro
   estado("Controlando", true);
-  $("#control").classList.remove("oculto");
-  if (controlListo) aplicarPestana();
+  mostrarControl(true);
+  if (controlListo) aplicarHerramienta();
   return true;
 }
 
@@ -387,7 +382,7 @@ async function tomarOEsperar() {
 // Con `pedi` ya no ofrece el botón, sólo dice que espera.
 function pedirUI(motivo) {
   estado("Esperando", false);
-  $("#control").classList.add("oculto");
+  mostrarControl(false);
   lienzo.setEditable(false);
   const n = $("#aviso");
   clearTimeout(aviso._t);
@@ -417,7 +412,7 @@ function pedirUI(motivo) {
 function sinControl() {
   if (esperando) return;
   estado("Sin control", false);
-  $("#control").classList.add("oculto");
+  mostrarControl(false);
   lienzo.setEditable(false);
   const n = $("#aviso");
   n.innerHTML = "Este celular ya no controla la presentación. <button type=\"button\" class=\"btn btn-primario btn-chico\" id=\"btn-recuperar\">Volver a controlar</button>";
@@ -426,16 +421,44 @@ function sinControl() {
   $("#btn-recuperar").addEventListener("click", intentarControl);
 }
 
-function aplicarPestana() {
-  $$(".control-pestanas button").forEach((b) => b.classList.toggle("activo", b.dataset.pestana === pestana));
-  $$(".control-panel").forEach((p) => p.classList.toggle("oculto", p.dataset.panel !== pestana));
-  const dibuja = privada == null && (pestana === "subrayar" || pestana === "zoom");
-  lienzo.setEditable(dibuja);
-  if (pestana === "zoom") lienzo.setHerramienta("zoom");
+function mostrarControl(si) { document.body.classList.toggle("controlando", si); }
+
+function aplicarHerramienta() {
+  $$("[data-modo]").forEach((b) => b.classList.toggle("activo", b.dataset.modo === herramienta));
+  $$(".control-panel").forEach((p) => p.classList.toggle("oculto", p.dataset.panel !== herramienta));
+  lienzo.setEditable(privada == null && herramienta != null);
+  if (herramienta === "zoom") lienzo.setHerramienta("zoom");
   else if (lienzo.herramienta === "zoom") lienzo.setHerramienta("marcador");
 }
 
-// Mirar primero: las flechas mueven esta vista y la pantalla no se entera.
+// Pantalla en negro: un trazo que tapa la diapositiva en la PC y no se
+// guarda. Así sirve con cualquier PC que ya tenga abierta la presentación.
+function ponerNegra(si) {
+  if (negra === si) return;
+  negra = si;
+  const tapa = { id: "negra", g: "lapiz", c: "#000000", w: 4000, d: pagina, p: [[0.5, 0.5]] };
+  sync.mostrarSolo(si ? [...lienzo.trazos, tapa] : lienzo.trazos);
+  $("#btn-negra").classList.toggle("activo", si);
+  $("#pr-negra").classList.toggle("oculto", !si);
+}
+
+// Las flechas mueven la pantalla; mientras se mira otra en privado, sólo
+// mueven lo que se mira.
+function avanzar(d) {
+  const n = vistaActual() + d;
+  if (n < 1 || n > visor.total) return;
+  if (privada != null) mirarPrivada(n); else irA(n, true);
+}
+
+// Dónde se ve: el enlace que se abre en la PC o en la tele.
+function abrirPantalla() {
+  const enlace = `${ORIGEN_WEB}/presentacion?c=${codigo}`;
+  $("#dlg-pantalla-enlace").textContent = enlace.replace(/^https?:\/\//, "");
+  $("#dlg-pantalla-copiar").onclick = (e) => copiar(e.currentTarget, enlace);
+  $("#dlg-pantalla").showModal();
+}
+
+// Mirar primero: cambia esta vista y la pantalla no se entera.
 async function mirarPrivada(n) {
   if (n < 1 || n > visor.total) return;
   if (n === pagina) return salirPrivada();
@@ -444,7 +467,7 @@ async function mirarPrivada(n) {
   lienzo.setVista({ zoom: 100, x: 0, y: 0 });
   await visor.ir(n);
   pintarPagina();
-  aplicarPestana();
+  aplicarHerramienta();
 }
 async function salirPrivada() {
   privada = null;
@@ -452,12 +475,16 @@ async function salirPrivada() {
   lienzo.setVista(vistaPantalla);
   await visor.ir(pagina);
   pintarPagina();
-  aplicarPestana();
+  aplicarHerramienta();
 }
 
 // Con otra cuenta también se entra: si la PC no la ha autorizado, el
 // celular ofrece «Pedir el control».
 async function arrancarControl() {
+  presentador = crearPresentador({ codigo, nombre: datos.pdf_nombre || codigo, visor, aviso, alTocar: mirarPrivada });
+  // Con otra cuenta, mientras la PC le da el control, ya ve la que sigue y sus notas.
+  document.body.classList.add("con-vista");
+  pintarPagina();
   const ok = await intentarControl();
   if (!ok && !esperando) return;
   // Arranca en marcador amarillo: lo normal aquí es resaltar una frase del
@@ -467,15 +494,29 @@ async function arrancarControl() {
   conectarBarra($("#barra"), lienzo);
   $('#barra [data-color="#f59e0b"]').classList.add("activo");
 
-  $("#mini-ant").addEventListener("click", () => mirarPrivada(vistaActual() - 1));
-  $("#mini-sig").addEventListener("click", () => mirarPrivada(vistaActual() + 1));
+  $("#pr-ant").addEventListener("click", () => avanzar(-1));
+  $("#pr-avanzar").addEventListener("click", () => avanzar(1));
+  $("#pr-sig").addEventListener("click", () => { if (sync.tengoControl) avanzar(1); });
+  // Control de presentación (clicker) conectado a la tableta.
+  document.addEventListener("keydown", (e) => {
+    if (!document.body.classList.contains("controlando") || document.querySelector("dialog[open]")) return;
+    if (["ArrowRight", "PageDown"].includes(e.key)) { e.preventDefault(); avanzar(1); }
+    else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); avanzar(-1); }
+  });
 
-  $$(".control-pestanas button").forEach((b) => b.addEventListener("click", () => {
-    pestana = b.dataset.pestana;
-    if (privada != null && pestana !== "diapos") salirPrivada();
-    aplicarPestana();
+  // Tocar otra vez la herramienta la guarda.
+  $$("[data-modo]").forEach((b) => b.addEventListener("click", () => {
+    herramienta = herramienta === b.dataset.modo ? null : b.dataset.modo;
+    ponerNegra(false);
+    if (privada != null) salirPrivada(); else aplicarHerramienta();
   }));
-  aplicarPestana();
+  $("#btn-negra").addEventListener("click", () => {
+    herramienta = null;
+    aplicarHerramienta();
+    ponerNegra(!negra);
+  });
+  $("#chip-codigo").addEventListener("click", abrirPantalla);
+  $("#dlg-pantalla-cerrar").addEventListener("click", () => $("#dlg-pantalla").close());
 
   $("#vp-volver").addEventListener("click", salirPrivada);
   $("#vp-mostrar").addEventListener("click", () => irA(privada, true));
@@ -492,14 +533,14 @@ async function arrancarControl() {
   $("#btn-soltar").addEventListener("click", async () => {
     if (!confirm("¿Dejar el control? La presentación sigue en la PC y otro celular podrá controlarla con el código.")) return;
     try {
+      ponerNegra(false);
       await sync.soltarControl();
       olvidarUltima(codigo);
       location.replace("/inicio");
     } catch (err) { aviso(err.message || "No se pudo dejar el control"); }
   });
   controlListo = true;
-  aplicarPestana();
-  if (esperando) $("#control").classList.add("oculto");
+  aplicarHerramienta();
 }
 
 // --- Cerrar ----------------------------------------------------------------
@@ -512,4 +553,4 @@ $("#btn-cerrar").addEventListener("click", async () => {
   location.replace("/inicio");
 });
 
-window.addEventListener("pagehide", () => { visor?.destruir(); sync?.desconectar(); });
+window.addEventListener("pagehide", () => { if (sync) ponerNegra(false); visor?.destruir(); sync?.desconectar(); });
